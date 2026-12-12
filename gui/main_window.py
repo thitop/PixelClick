@@ -331,7 +331,8 @@ class MainWindow(ctk.CTk):
         if status.get("failsafe"):
             log.warning("FailSafe triggered — stopping.")
             self._stop()
-            self._set_status("FailSafe triggered", T.ERR)
+            self._set_status("Emergency stop: mouse in the top-left corner", T.ERR)
+            self._mini_hud.set_note("Emergency stop", T.ERR)   # main window may be hidden
             return
 
         found = status.get("found", False)
@@ -385,6 +386,8 @@ class MainWindow(ctk.CTk):
             return
         self._running = True
         self._started_at = time.monotonic()
+        self._settings_frame.set_area_enabled(False)   # area is fixed while running
+        self._mini_hud.update_status(True, self._click_ctrl.click_count)  # also clears an old stop note
 
         self._start_hint.pack_forget()
         self._start_btn.configure(state="disabled", fg_color=T.RAISED)
@@ -406,6 +409,7 @@ class MainWindow(ctk.CTk):
         self._pause_btn.configure(
             state="disabled", text=self._pause_text("Pause"), image=self._icons["pause"])
         self._set_status("Stopped", T.MUTED)
+        self._settings_frame.set_area_enabled(True)
         self._preview.clear()
         for k in ("Target", "Confidence", "Scans/s"):
             self._stats[k].set("—")
@@ -603,12 +607,20 @@ class MainWindow(ctk.CTk):
 
     def _select_region(self):
         if self._running:
+            self._explain_area_locked()
             return  # region is applied on START; avoid changing it mid-run
         if self._picking:
             return  # one selector at a time (F9 / F10 pressed again)
         self._picking = True
         self._hide_for_screen_pick()
         self.after(200, lambda: self._open_picker(self._on_region_selected))
+
+    def _explain_area_locked(self):
+        """F9 while running: the area is fixed until Stop. Say so (in the HUD
+        too, if that is what is on screen) instead of silently ignoring it."""
+        self._flash_status("Stop first to change the area")
+        if self._compact:
+            self._mini_hud.flash("Stop to change area")   # the HUD line is narrower
 
     def _on_region_selected(self, x, y, w, h):
         self._picking = False
@@ -676,6 +688,22 @@ class MainWindow(ctk.CTk):
         self.after(0, self._restore_after_screen_pick)
 
     # ── Status ─────────────────────────────────────────────────────────
+
+    def _flash_status(self, text: str, color: str = T.WARN, ms: int = 2500):
+        """Show a short message in the header, then put the run state back
+        (unless something else has changed the status in the meantime)."""
+        self._set_status(text, color)
+
+        def restore():
+            if self._status_text.cget("text") != text:
+                return
+            if not self._running:
+                self._set_status("Stopped", T.MUTED)
+            elif self._paused:
+                self._set_status("Paused", T.WARN)
+            else:
+                self._set_status("Running", T.OK)
+        self.after(ms, restore)
 
     def _set_status(self, text: str, color: str):
         self._status_dot.configure(text_color=color)

@@ -32,6 +32,10 @@ class MiniHUD(ctk.CTkToplevel):
         self._start_key = T.key_label(hk.get("start", "f6"))
         self._stop_key = T.key_label(hk.get("stop", "f7"))
         self._running = False
+        self._note: tuple[str, str] | None = None   # (text, colour) shown while stopped
+        self._flash_job = None
+        self._flash_text: tuple[str, str] | None = None
+        self._last = (False, False, 0)               # last (running, paused, clicks)
         self._placed = False
         self._drag = (0, 0)
 
@@ -103,10 +107,32 @@ class MiniHUD(ctk.CTkToplevel):
         (self._on_stop if self._running else self._on_start)()
 
     def update_status(self, is_running: bool, clicks: int, paused: bool = False):
+        if is_running:
+            self._note = None          # a new run: the last stop's reason is old news
         self._running = is_running
         self._render(is_running, paused, clicks)
 
+    def set_note(self, text: str, color: str = T.ERR):
+        """Why the run stopped (e.g. the emergency stop). Shown under
+        "Stopped" instead of "Ready" until the next Start, so it is not lost
+        when the main window is hidden."""
+        self._note = (text, color)
+        self._render(*self._last)
+
+    def flash(self, text: str, color: str = T.WARN, ms: int = 2500):
+        """Show a short message under the status for `ms`, then go back."""
+        if self._flash_job is not None:
+            self.after_cancel(self._flash_job)
+        self._flash_text = (text, color)
+        self._detail.configure(text=text, text_color=color)
+
+        def done():
+            self._flash_job = self._flash_text = None
+            self._render(*self._last)
+        self._flash_job = self.after(ms, done)
+
     def _render(self, running: bool, paused: bool, clicks: int):
+        self._last = (running, paused, clicks)
         if running and paused:
             self._dot.configure(text_color=T.WARN)
             self._status.configure(text="Paused")
@@ -118,15 +144,20 @@ class MiniHUD(ctk.CTkToplevel):
             self._status.configure(text="Stopped")
 
         if running:
-            self._detail.configure(text=f"{clicks} click{'s' if clicks != 1 else ''}")
+            self._detail.configure(text=f"{clicks} click{'s' if clicks != 1 else ''}",
+                                   text_color=T.DIM)
             self._toggle.configure(
                 text=f"Stop  {self._stop_key}", image=self._icons.get("square"),
                 fg_color=T.RAISED, hover_color=T.HOVER, text_color=T.ERR)
         else:
-            self._detail.configure(text="Ready")
+            text, color = self._note or ("Ready", T.DIM)
+            self._detail.configure(text=text, text_color=color)
             self._toggle.configure(
                 text=f"Start  {self._start_key}", image=self._icons.get("play"),
                 fg_color=T.ACCENT, hover_color=T.ACCENT_HOVER, text_color=T.ON_ACCENT)
+
+        if self._flash_text:           # a flash message stays until it times out
+            self._detail.configure(text=self._flash_text[0], text_color=self._flash_text[1])
 
     # ── Show / hide ────────────────────────────────────────────────────
 

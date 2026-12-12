@@ -105,6 +105,7 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         return ctk.CTkButton(
             parent, text=text, image=icon, command=command, compound="left",
             fg_color=T.RAISED, hover_color=T.HOVER, text_color=T.TEXT,
+            text_color_disabled=T.DIM,   # make a greyed-out button look it
             border_width=1, border_color=T.BORDER, corner_radius=T.R_CTRL,
             height=32, font=T.font(12), **kw)
 
@@ -275,6 +276,8 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         self._region_label.pack(fill="x", pady=(0, 8))
         row = ctk.CTkFrame(body, fg_color="transparent")
         row.pack(fill="x")
+        self._area_row = row   # Select area + Reset, greyed out while running
+
         row.grid_columnconfigure((0, 1), weight=1, uniform="b")
         self._button(row, self._with_key("Select area", "select_region", "f9"), lambda: self._cb("select_region"),
                      self._icons["area"]).grid(row=0, column=0, padx=(0, 4), sticky="ew")
@@ -383,6 +386,12 @@ class SettingsFrame(ctk.CTkScrollableFrame):
 
     def get_mode(self) -> str:
         return self.MODE_LABELS[self._mode_seg.get()]
+
+    def set_area_enabled(self, enabled: bool):
+        """Select area and Reset only work while stopped; grey them out while running."""
+        state = "normal" if enabled else "disabled"
+        for button in self._area_row.grid_slaves(row=0):
+            button.configure(state=state)
 
     def get_overlay_enabled(self) -> bool:
         return bool(self._overlay_var.get())

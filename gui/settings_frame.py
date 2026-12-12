@@ -72,7 +72,7 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         self._icons = {
             "folder": load_svg_icon("assets/icons/folder-open.svg", (14, 14)),
             "scissors": load_svg_icon("assets/icons/scissors.svg", (14, 14)),
-            "maximize": load_svg_icon("assets/icons/maximize.svg", (14, 14)),
+            "area": load_svg_icon("assets/icons/square-dashed.svg", (14, 14)),
             "x": load_svg_icon("assets/icons/x.svg", (12, 12)),
         }
         self._build_target()
@@ -266,7 +266,7 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         row.pack(fill="x")
         row.grid_columnconfigure((0, 1), weight=1, uniform="b")
         self._button(row, "Select area  F9", lambda: self._cb("select_region"),
-                     self._icons["maximize"]).grid(row=0, column=0, padx=(0, 4), sticky="ew")
+                     self._icons["area"]).grid(row=0, column=0, padx=(0, 4), sticky="ew")
         self._button(row, "Reset", lambda: self._cb("clear_region")
                      ).grid(row=0, column=1, padx=(4, 0), sticky="ew")
         ctk.CTkLabel(body, text="A smaller area is faster and avoids clicking look-alikes.",

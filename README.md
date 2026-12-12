@@ -31,7 +31,7 @@ Prefer a single `.exe`? [Download it](#download), or [build it yourself](#build-
 
 - Windows 10 version 2004 or newer (Windows 11 works)
 - Python 3.11+ to run from source (not needed for the `.exe`)
-- Works across **all connected monitors**: it scans, draws the box and clicks on any of them (the emergency-stop corner is the **primary** monitor's top-left)
+- Works across **all connected monitors**: it scans, draws the box and clicks on any of them
 
 ---
 
@@ -111,7 +111,7 @@ To change them, edit `hotkeys` in `config/settings.json` (keys: `start`, `stop`,
 
 ## Safety
 
-- **Emergency stop: move the mouse to the top-left corner of the screen.** It is checked on every scan, including during a delay before click, and stops the run (status: *Emergency stop: mouse in the top-left corner*; the compact bar shows *Emergency stop*). Only the top-left corner counts, so the Start button and Show desktop corners do not stop it by accident.
+- **Emergency stop: move the mouse to the top-left corner of the screen.** It is checked on every scan, including during a delay before click, and stops the run (status: *Emergency stop: mouse in the top-left corner*; the compact bar shows *Emergency stop*). Only the top-left corner counts, so the Start button and Show desktop corners do not stop it by accident. With several monitors, it is the top-left corner of the whole desktop: wherever the mouse stops when you push it up and to the left (the primary monitor's top-left still works too).
 - **Wait between clicks** limits click speed. There is also a hard cap of 10 clicks per second (`max_clicks_per_second` in the settings file).
 - **Re-check after a delay**: a delayed click never lands where the target *used to be*.
 - **Match strictness**: no click unless the match is good enough.

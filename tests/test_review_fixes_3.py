@@ -87,8 +87,11 @@ def test_failsafe_corner_stops_without_a_target():
 
 def test_only_top_left_corner_is_failsafe():
     import mouse.click_controller as cc
+    with mock.patch.object(cc, "monitor_rects", lambda: [(0, 0, 1920, 1080)]):
+        cc.refresh_failsafe_points()          # one monitor, whatever this machine has
     assert cc.pyautogui.FAILSAFE_POINTS == [(0, 0)]
     c = cc.ClickController()
+    c._last_failsafe_refresh = float("inf")
     with mock.patch.object(cc.pyautogui, "position", return_value=(0, 1079)):
         assert c.failsafe_tripped() is False and c.enabled
 

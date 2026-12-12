@@ -42,3 +42,34 @@ def area_on_desktop(area: tuple[int, int, int, int],
     dx, dy, dw, dh = desktop or virtual_screen()
     x, y, w, h = area
     return w > 0 and h > 0 and x >= dx and y >= dy and x + w <= dx + dw and y + h <= dy + dh
+
+
+def monitor_rects() -> list[tuple[int, int, int, int]]:
+    """(left, top, right, bottom) of each connected monitor, in desktop
+    coordinates. Empty if Windows cannot be asked."""
+    import ctypes.wintypes as W
+    rects: list[tuple[int, int, int, int]] = []
+    try:
+        proc = ctypes.WINFUNCTYPE(ctypes.c_int, W.HMONITOR, W.HDC,
+                                  ctypes.POINTER(W.RECT), W.LPARAM)
+
+        def add(_mon, _dc, rect, _data):
+            r = rect.contents
+            rects.append((r.left, r.top, r.right, r.bottom))
+            return 1
+        ctypes.windll.user32.EnumDisplayMonitors(None, None, proc(add), 0)
+    except Exception:
+        return []
+    return rects
+
+
+def top_left_corners(rects: list[tuple[int, int, int, int]]) -> list[tuple[int, int]]:
+    """Top-left corners of the desktop's outline: a monitor's top-left with
+    no monitor just left of it or just above it. That is where the cursor
+    stops when it is thrown up and to the left, so it can be the emergency
+    stop on any monitor layout (e.g. (-1920, 0) with a monitor left of the
+    primary, where the primary's own (0, 0) is only a point on the top edge)."""
+    def covered(x, y):
+        return any(l <= x < r and t <= y < b for l, t, r, b in rects)
+    return [(l, t) for l, t, r, b in rects
+            if not covered(l - 1, t) and not covered(l, t - 1)]

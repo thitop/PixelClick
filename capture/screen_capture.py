@@ -34,9 +34,16 @@ class ScreenCapture:
         return sct
 
     def capture_screen(self) -> np.ndarray:
-        """Capture the entire primary screen. Returns BGR numpy array."""
+        """Capture every monitor at once (the whole virtual desktop). Returns
+        a BGR array whose (0, 0) pixel is at screen_origin() on the desktop."""
         sct = self._sct()
-        return self._grab_to_bgr(sct, sct.monitors[1])  # 1 = primary screen
+        return self._grab_to_bgr(sct, sct.monitors[0])  # 0 = all monitors together
+
+    def screen_origin(self) -> tuple[int, int]:
+        """Desktop (x, y) of capture_screen()'s top-left pixel. (0, 0) with one
+        monitor; negative when a monitor sits left of or above the primary."""
+        m = self._sct().monitors[0]
+        return m["left"], m["top"]
 
     def capture_region(self, x: int, y: int, width: int, height: int) -> np.ndarray:
         """Capture a specific screen region. Returns BGR numpy array."""
@@ -44,7 +51,7 @@ class ScreenCapture:
         return self._grab_to_bgr(self._sct(), monitor)
 
     def get_screen_size(self) -> tuple[int, int]:
-        """Return (width, height) of the primary monitor."""
+        """Return (width, height) of the primary monitor."""  # not the whole desktop
         m = self._sct().monitors[1]
         return m["width"], m["height"]
 

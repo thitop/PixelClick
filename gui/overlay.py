@@ -13,6 +13,8 @@ import ctypes
 import tkinter as tk
 import customtkinter as ctk
 
+from utils.screens import virtual_screen, tk_geometry
+
 GWL_EXSTYLE          = -20
 WS_EX_LAYERED        = 0x00080000
 WS_EX_TRANSPARENT    = 0x00000020
@@ -27,9 +29,9 @@ class OverlayWindow(ctk.CTkToplevel):
         self.title("PixelClick Overlay")
         self._box_color = box_color
 
-        screen_w = self.winfo_screenwidth()
-        screen_h = self.winfo_screenheight()
-        self.geometry(f"{screen_w}x{screen_h}+0+0")
+        # Span every monitor so a target on a second screen gets its box too.
+        self._desktop = virtual_screen((self.winfo_screenwidth(), self.winfo_screenheight()))
+        self.geometry(tk_geometry(self._desktop))
 
         self.overrideredirect(True)
         self.attributes("-transparentcolor", "black")
@@ -73,11 +75,15 @@ class OverlayWindow(ctk.CTkToplevel):
             self._rect = None
 
     def update_target(self, found: bool, x: int, y: int, w: int, h: int):
+        """x, y: the box's desktop top-left (may be negative on a monitor
+        left of / above the primary)."""
         if not self._is_showing:
             return
         if not found or w <= 0 or h <= 0:
             self.clear_target()
             return
+        x -= self._desktop[0]            # desktop -> this window's canvas
+        y -= self._desktop[1]
         if not self._rect:
             self._rect = self._canvas.create_rectangle(
                 x, y, x + w, y + h, outline=self._box_color, width=3)

@@ -24,6 +24,7 @@ from utils.config import (save_config, get_resource_path, get_config_dir,
                           normalize_template, sanitize_config)
 from utils.logger import get_logger
 from utils.mailbox import LatestOnly
+from utils.screens import area_on_desktop
 from gui import theme as T
 from gui.settings_frame import SettingsFrame
 from gui.preview_frame import PreviewFrame
@@ -469,6 +470,13 @@ class MainWindow(ctk.CTk):
         self._worker.set_interval_ms(sf.get_interval_ms())
 
         if self._region:
+            if not area_on_desktop(self._region):
+                # Saved on a monitor that is unplugged now: every capture would fail.
+                self._show_error(
+                    "Area is off-screen",
+                    "The selected area is outside the screens connected now "
+                    "(was a monitor unplugged?).\n\nPress Reset, or Select area again.")
+                return False
             self._worker.set_region(*self._region)
         else:
             self._worker.clear_region()

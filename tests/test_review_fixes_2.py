@@ -35,7 +35,7 @@ def test_screen_capture_reuses_instance_per_thread():
     made = []
 
     class FakeSct:
-        monitors = [None, {"left": 0, "top": 0, "width": 4, "height": 3}]
+        monitors = [{"left": 0, "top": 0, "width": 4, "height": 3}] * 2  # 0 = all, 1 = primary
 
         def __init__(self):
             made.append(self)

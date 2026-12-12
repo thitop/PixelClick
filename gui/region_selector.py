@@ -8,6 +8,8 @@ import ctypes
 import tkinter as tk
 from typing import Callable
 
+from utils.screens import virtual_screen, tk_geometry
+
 
 class RegionSelector(tk.Toplevel):
     """
@@ -29,6 +31,9 @@ class RegionSelector(tk.Toplevel):
         self._start_x = 0
         self._start_y = 0
         self._rect_id = None
+        # Cover every monitor, not just the primary: "-fullscreen" would
+        # only fill the monitor the window happens to open on.
+        self._desktop = virtual_screen((self.winfo_screenwidth(), self.winfo_screenheight()))
 
         self._setup_window()
         self._canvas = tk.Canvas(
@@ -38,9 +43,11 @@ class RegionSelector(tk.Toplevel):
             highlightthickness=0,
         )
         self._canvas.pack(fill="both", expand=True)
+        # Centre the hint on the primary monitor, whose (0, 0) sits at
+        # (-left, -top) inside this desktop-sized window.
         self._canvas.create_text(
-            self.winfo_screenwidth() // 2,
-            self.winfo_screenheight() // 2,
+            self.winfo_screenwidth() // 2 - self._desktop[0],
+            self.winfo_screenheight() // 2 - self._desktop[1],
             text="Drag to select detection region • Press ESC to cancel",
             fill="white",
             font=("Segoe UI", 16),
@@ -52,10 +59,10 @@ class RegionSelector(tk.Toplevel):
         self.bind("<Escape>", self._on_escape)
 
     def _setup_window(self):
-        self.attributes("-fullscreen", True)
+        self.overrideredirect(True)
+        self.geometry(tk_geometry(self._desktop))
         self.attributes("-alpha", 0.35)
         self.attributes("-topmost", True)
-        self.overrideredirect(True)
         self.lift()
         self.focus_force()
 
@@ -71,8 +78,8 @@ class RegionSelector(tk.Toplevel):
 
     def _on_drag(self, event):
         if self._rect_id:
-            sx = self._start_x - self.winfo_x()
-            sy = self._start_y - self.winfo_y()
+            sx = self._start_x - self.winfo_rootx()
+            sy = self._start_y - self.winfo_rooty()
             self._canvas.coords(self._rect_id, sx, sy, event.x, event.y)
 
     def _on_release(self, event):

@@ -23,7 +23,7 @@ Prefer a single `.exe`? See [Build a Windows .exe](#build-a-windows-exe).
 
 - Windows 10 version 2004 or newer (Windows 11 works)
 - Python 3.11+ to run from source (not needed for the `.exe`)
-- The app scans and clicks on the **primary monitor**
+- Works across **all connected monitors**: it scans, draws the box and clicks on any of them (the emergency-stop corner is the **primary** monitor's top-left)
 
 ---
 
@@ -50,7 +50,7 @@ Choose **Image** or **Color** at the top.
 
 ### 2. Where to look
 
-- **Whole screen** by default.
+- **Whole screen** by default: every connected monitor. With several monitors, **Select area** keeps scans fast.
 - **Select area** (`F9`) — drag a box; only that part of the screen is scanned. **Reset** goes back to the whole screen.
 - A smaller area scans faster and avoids clicking look-alikes elsewhere.
 - Press `Esc` while selecting to cancel. A plain click (no drag) also cancels.
@@ -140,7 +140,8 @@ The exe is not code-signed. The first time, Windows SmartScreen may warn you: ch
 | It never finds the image | Snip again at the same zoom/scale the app is at now, lower **Match strictness** a little, or use **Select area** so the image is not larger than the scanned area. |
 | It clicks the wrong thing | Raise **Match strictness**, use a more distinctive snip, or narrow the area with **Select area**. |
 | The blue highlight box doesn't show over a game | Exclusive-fullscreen games can hide overlays; switch the game to borderless/windowed. Detection and clicking are unaffected. |
-| Clicks land in the wrong place | PixelClick is DPI-aware and works on the primary monitor; move the target window to the primary monitor. |
+| Clicks land in the wrong place | PixelClick is DPI-aware. If your monitors use different scaling (e.g. 100% and 150%), snip the image on the monitor where it will be found. |
+| *Area is off-screen* on Start | The area was selected on a monitor that is unplugged now. Press **Reset**, or **Select area** again. |
 
 ---
 

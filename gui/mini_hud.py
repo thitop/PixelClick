@@ -109,6 +109,8 @@ class MiniHUD(ctk.CTkToplevel):
     def update_status(self, is_running: bool, clicks: int, paused: bool = False):
         if is_running:
             self._note = None          # a new run: the last stop's reason is old news
+        elif self._running:
+            self._cancel_flash()       # just stopped: a flash about the run is stale
         self._running = is_running
         self._render(is_running, paused, clicks)
 
@@ -117,12 +119,12 @@ class MiniHUD(ctk.CTkToplevel):
         "Stopped" instead of "Ready" until the next Start, so it is not lost
         when the main window is hidden."""
         self._note = (text, color)
+        self._cancel_flash()           # the reason matters more than a passing hint
         self._render(*self._last)
 
     def flash(self, text: str, color: str = T.WARN, ms: int = 2500):
         """Show a short message under the status for `ms`, then go back."""
-        if self._flash_job is not None:
-            self.after_cancel(self._flash_job)
+        self._cancel_flash()
         self._flash_text = (text, color)
         self._detail.configure(text=text, text_color=color)
 
@@ -130,6 +132,11 @@ class MiniHUD(ctk.CTkToplevel):
             self._flash_job = self._flash_text = None
             self._render(*self._last)
         self._flash_job = self.after(ms, done)
+
+    def _cancel_flash(self):
+        if self._flash_job is not None:
+            self.after_cancel(self._flash_job)
+        self._flash_job = self._flash_text = None
 
     def _render(self, running: bool, paused: bool, clicks: int):
         self._last = (running, paused, clicks)

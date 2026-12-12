@@ -2,11 +2,19 @@
 
 PixelClick watches your screen for a target — a picture you give it, or a color — and clicks it for you. It runs on Windows, works from global hotkeys while another app is in front, and has an emergency stop you can always reach.
 
-![Python](https://img.shields.io/badge/python-3.11%2B-blue) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
+[![Release](https://img.shields.io/badge/release-v2.1.0-2E86FF)](https://github.com/thitop/PixelClick/releases/tag/v2.1.0) ![Python](https://img.shields.io/badge/python-3.11%2B-blue) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 
 ---
 
+## Download
+
+**[Download PixelClick.exe (v2.1.0)](https://github.com/thitop/PixelClick/releases/download/v2.1.0/PixelClick.exe)**: a single file, no Python needed. See the [release notes](https://github.com/thitop/PixelClick/releases/tag/v2.1.0) for what's new.
+
+Put it in a folder you can write to (Desktop or Documents, not `C:\Program Files`); it creates `config/`, `data/` and `logs/` next to itself. The exe is not code-signed, so Windows SmartScreen may warn you the first time: choose **More info → Run anyway**.
+
 ## Quick start
+
+To run from source instead:
 
 ```bash
 pip install -r requirements.txt
@@ -17,7 +25,7 @@ python main.py
 2. **Where to look** — optional: **Select area** (`F9`) to scan only part of the screen.
 3. Press **Start** (`F6`). Move the mouse to the **top-left corner** of the screen at any time to stop.
 
-Prefer a single `.exe`? See [Build a Windows .exe](#build-a-windows-exe).
+Prefer a single `.exe`? [Download it](#download), or [build it yourself](#build-a-windows-exe).
 
 ## Requirements
 

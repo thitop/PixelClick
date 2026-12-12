@@ -560,7 +560,7 @@ class MainWindow(ctk.CTk):
                 self._set_status("Stopped: no images left", T.WARN)
                 return
             if detector.is_ready():
-                self._worker.set_detector(detector)
+                self._worker.set_detector(detector, keep_position=True)
             else:
                 log.warning("Updated image list could not be loaded; keeping the previous one.")
         self._refresh_start_state()
@@ -762,7 +762,7 @@ class MainWindow(ctk.CTk):
         if self._running and self._settings_frame.get_mode() == "Template Matching":
             detector = self._make_template_detector()
             if detector.is_ready():
-                self._worker.set_detector(detector)
+                self._worker.set_detector(detector, keep_position=True)
 
     def _on_confidence_change(self, value: float):
         if self._worker._detector:

@@ -63,6 +63,30 @@ class MultiTemplateDetector(BaseDetector):
         if self._mode == "Sequential" and self._detectors:
             self._current_index = (self._current_index + 1) % len(self._detectors)
 
+    def current_entry(self) -> dict | None:
+        """The image dict "In sequence" is looking for now (None if no images)."""
+        if not self._detectors:
+            return None
+        return self._detectors[self._current_index][1]
+
+    def continue_from(self, old) -> None:
+        """Start where `old` (the detector this one replaces) had got to, so
+        editing the list mid-run does not send the sequence back to image 1.
+        Images are matched by identity (the same dict from the list), so this
+        follows the image even when rows above it were added or removed. If
+        that image is gone, carry on with the next one after it that is
+        still here."""
+        self._current_index = 0
+        if not isinstance(old, MultiTemplateDetector) or not old._detectors or not self._detectors:
+            return
+        position = {id(entry): k for k, (_, entry) in enumerate(self._detectors)}
+        n = len(old._detectors)
+        for step in range(n):                    # the current image first, then the ones after it
+            entry = old._detectors[(old._current_index + step) % n][1]
+            if id(entry) in position:
+                self._current_index = position[id(entry)]
+                return
+
     def find_target(self, image: np.ndarray) -> DetectionResult:
         if not self._detectors:
             return DetectionResult(found=False, error="No images loaded")

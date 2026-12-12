@@ -45,6 +45,9 @@ class DetectionWorker:
         self._on_update = on_update
 
         self._detector: BaseDetector | None = None
+        # Held while the Tk thread swaps the detector and while this thread
+        # moves the sequence on after a click, so neither step is lost.
+        self._detector_lock = threading.Lock()
         self._region: dict | None = None  # {x, y, width, height} or None = full screen
         self._interval_ms: int = 50
         self._auto_click: bool = True
@@ -62,8 +65,16 @@ class DetectionWorker:
 
     # ── Configuration ──────────────────────────────────────────────────
 
-    def set_detector(self, detector: BaseDetector):
-        self._detector = detector
+    def set_detector(self, detector: BaseDetector, keep_position: bool = False):
+        """Use `detector` from the next step on. keep_position: the list was
+        edited mid-run, so "In sequence" carries on from the same image
+        instead of going back to the first (not wanted on a fresh Start)."""
+        with self._detector_lock:
+            if keep_position:
+                carry_on = getattr(detector, "continue_from", None)
+                if carry_on:
+                    carry_on(self._detector)
+            self._detector = detector
 
     def set_region(self, x: int, y: int, width: int, height: int):
         self._region = {"x": x, "y": y, "width": width, "height": height}
@@ -223,7 +234,15 @@ class DetectionWorker:
                 rx, ry = self._frame_origin()
                 clicked = self._click.move_and_click(result.x + rx, result.y + ry)
                 if clicked and detector:
-                    detector.advance()
+                    with self._detector_lock:
+                        detector.advance()
+                        if self._detector is not detector:
+                            # The list was edited while this image was being
+                            # clicked: the new detector copied the position
+                            # from before this advance, so copy it again.
+                            carry_on = getattr(self._detector, "continue_from", None)
+                            if carry_on:
+                                carry_on(detector)
 
         self._push_update(result)
 

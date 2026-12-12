@@ -398,11 +398,29 @@ class SettingsFrame(ctk.CTkScrollableFrame):
     def get_interval_ms(self) -> int:
         return int(self._interval_var.get().replace(" ms", ""))
 
+    def set_interval_ms(self, ms: int):
+        label = f"{int(ms)} ms"
+        if label in self.INTERVALS:
+            self._interval_var.set(label)
+
     def get_click_mode(self) -> str:
         return self._click_mode_var.get()
 
+    def set_click_mode(self, mode: str):
+        if mode in self.CLICK_MODES:
+            self._click_mode_var.set(mode)
+            self._click_desc.configure(text=self.CLICK_DESC[mode])
+
     def get_target_mode(self) -> str:
         return self.ORDER_LABELS[self._order_seg.get()]
+
+    def set_target_mode(self, order: str):
+        """'Sequential' / 'First Found' -> select the matching segment."""
+        for label, value in self.ORDER_LABELS.items():
+            if value == order:
+                self._order_seg.set(label)
+                self._update_order_hint(label)
+                return
 
     def set_region_label(self, text: str):
         self._region_label.configure(text=text)

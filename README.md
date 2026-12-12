@@ -115,7 +115,7 @@ PixelClick keeps its files next to `main.py`, or next to `PixelClick.exe` when p
 
 | Path | Contents |
 |---|---|
-| `config/settings.json` | Your settings, image list (with each image's delay), scan area. Saved when you close the app; created with defaults if missing. |
+| `config/settings.json` | Your settings (including Image/Color, image order, scan interval and click method), image list (with each image's delay), scan area. Saved when you close the app; created with defaults if missing. |
 | `data/` | Images saved by **Snip screen** |
 | `logs/autoclick.log` | Log file (rotates at about 500 KB, keeps 3 old files) |
 

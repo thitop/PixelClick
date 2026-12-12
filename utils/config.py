@@ -26,7 +26,9 @@ def get_config_dir() -> Path:
 
 
 DEFAULT_CONFIG = {
-    "detection_mode": "template",
+    "detection_mode": "template",     # "template" (Image) or "color"
+    "target_order": "Sequential",     # "Sequential" or "First Found"
+    "click_mode": "sendinput",        # "sendinput" or "normal"
     "confidence": 0.85,
     "click_delay": 0.30,
     "capture_region": {
@@ -61,6 +63,12 @@ DEFAULT_CONFIG = {
 CONFIG_PATH = get_config_dir() / "settings.json"
 
 PRE_DELAY_MAX_MS = 10_000
+
+# Allowed values for the settings saved from the panel's menus.
+DETECTION_MODES = ("template", "color")
+TARGET_ORDERS = ("Sequential", "First Found")
+CLICK_MODES = ("sendinput", "normal")
+INTERVALS_MS = (10, 20, 50, 100, 200)
 
 
 def normalize_template(entry: dict) -> dict:
@@ -98,6 +106,16 @@ def sanitize_config(cfg: dict) -> dict:
 
     mcps = cfg.get("max_clicks_per_second")
     out["max_clicks_per_second"] = int(mcps) if _is_num(mcps) and mcps >= 1 else d["max_clicks_per_second"]
+
+    for key, allowed in (("detection_mode", DETECTION_MODES),
+                         ("target_order", TARGET_ORDERS),
+                         ("click_mode", CLICK_MODES)):
+        out[key] = cfg.get(key) if cfg.get(key) in allowed else d[key]
+
+    interval = cfg.get("detection_interval_ms")
+    out["detection_interval_ms"] = (
+        int(interval) if _is_num(interval) and int(interval) in INTERVALS_MS
+        else d["detection_interval_ms"])
 
     overlay = cfg.get("overlay")
     out["overlay"] = overlay if isinstance(overlay, bool) else d["overlay"]

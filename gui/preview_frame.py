@@ -50,15 +50,19 @@ class PreviewFrame(ctk.CTkFrame):
                                  fill=T.DIM, font=("Segoe UI", 12))
 
     def update_frame(self, frame: np.ndarray | None, found: bool,
-                     x: int, y: int, confidence: float):
-        """Update preview. Must be called from the main (Tk) thread."""
+                     x: int, y: int, confidence: float, error: str = ""):
+        """Update preview. Must be called from the main (Tk) thread.
+        A non-empty `error` replaces the Found/Searching label with the reason."""
         if frame is None:
             self.clear()
             return
 
         self._has_frame = True
-        self._state.configure(text="Found" if found else "Searching",
-                              text_color=T.OK if found else T.MUTED)
+        if error:
+            self._state.configure(text=error, text_color=T.ERR)
+        else:
+            self._state.configure(text="Found" if found else "Searching",
+                                  text_color=T.OK if found else T.MUTED)
 
         cw = max(100, self._canvas.winfo_width())
         ch = max(100, self._canvas.winfo_height())

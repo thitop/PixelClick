@@ -59,6 +59,14 @@ def test_template_larger_than_image(tmp_path, scene):
     assert not r.found and r.error
 
 
+def test_first_found_reports_why_nothing_matched(tmp_path, scene):
+    from detection.multi_template import MultiTemplateDetector
+    p = tmp_path / "big.png"
+    _save_png(p, np.full((400, 400, 3), 50, np.uint8))
+    r = MultiTemplateDetector([{"path": str(p)}], mode="First Found").find_target(scene)
+    assert not r.found and r.error == "Image is bigger than the scan area"
+
+
 def test_sequential_advances_only_on_advance(tmp_path, scene):
     a, b = tmp_path / "a.png", tmp_path / "b.png"
     _save_png(a, scene[10:40, 10:40])

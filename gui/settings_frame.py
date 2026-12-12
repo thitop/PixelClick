@@ -461,6 +461,11 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         entry.insert(0, f"{tmpl.get('pre_delay_ms', 0) / 1000:.2f}")
 
         def commit(_event=None):
+            # Find this row's image by identity, not by its old position: if a
+            # row above was removed, `index` now points at a different image.
+            pos = next((k for k, t in enumerate(self._shown_templates) if t is tmpl), None)
+            if pos is None:
+                return                         # this image was removed from the list
             current_ms = int(tmpl.get("pre_delay_ms", 0))
             val = parse_pre_delay(entry.get())
             if val is None:                    # junk or out of range: put the old value back
@@ -468,7 +473,7 @@ class SettingsFrame(ctk.CTkScrollableFrame):
             entry.delete(0, "end")
             entry.insert(0, f"{val:.2f}")
             if int(round(val * 1000)) != current_ms:
-                self._cb("template_delay", index, val)
+                self._cb("template_delay", pos, val)
 
         entry.bind("<Return>", commit)
         entry.bind("<FocusOut>", commit)
@@ -479,12 +484,17 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         """Apply any delay typed into a row but not yet committed (Enter or
         focus-out). Call before starting a run or saving, since global hotkeys
         and closing the window never move focus out of the field."""
-        for commit in list(self._row_commits):
+        for commit in list(getattr(self, "_row_commits", [])):
             commit()
 
     def set_template_list(self, templates: list[dict], unreadable=()):
         """Rebuild the image rows. Rows whose index is in `unreadable` are
         shown in the warning colour with "can't read": they are skipped."""
+        # Keep a delay typed into a row but not yet committed (no Enter or
+        # focus-out): clicking ×, Add image or Snip does not move focus, so
+        # without this the rebuild below would throw the typed value away.
+        self.commit_pending()
+        self._shown_templates = templates
         unreadable = set(unreadable)
         self._row_commits = []
         for w in self._tmpl_list.winfo_children():

@@ -177,6 +177,7 @@ class MainWindow(ctk.CTk):
             on_select_region=self._select_region,
             on_clear_region=self._clear_region,
             on_color_change=self._on_color_change,
+            hotkeys=self._config.get("hotkeys", {}),
         )
         self._build_actions(left)          # packed first at the bottom
         self._settings_frame.pack(fill="both", expand=True, pady=(0, T.GAP + 4))
@@ -214,7 +215,7 @@ class MainWindow(ctk.CTk):
 
     def _build_actions(self, parent):
         hk = self._config.get("hotkeys", {})
-        key = lambda name, d: hk.get(name, d).upper()
+        key = lambda name, d: T.key_label(hk.get(name, d))
 
         bar = ctk.CTkFrame(parent, fg_color=T.SURFACE, corner_radius=T.R_PANEL)
         bar.pack(side="bottom", fill="x")
@@ -410,7 +411,7 @@ class MainWindow(ctk.CTk):
         self._refresh_start_state()
 
     def _pause_text(self, word: str) -> str:
-        key = self._config.get("hotkeys", {}).get("pause", "f8").upper()
+        key = T.key_label(self._config.get("hotkeys", {}).get("pause", "f8"))
         return f"{word}    {key}"
 
     def _pause_toggle(self):

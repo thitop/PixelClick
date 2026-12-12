@@ -29,8 +29,8 @@ class MiniHUD(ctk.CTkToplevel):
         self._on_expand = on_expand
         self._icons = icons
         hk = hotkeys or {}
-        self._start_key = hk.get("start", "f6").upper()
-        self._stop_key = hk.get("stop", "f7").upper()
+        self._start_key = T.key_label(hk.get("start", "f6"))
+        self._stop_key = T.key_label(hk.get("stop", "f7"))
         self._running = False
         self._placed = False
         self._drag = (0, 0)

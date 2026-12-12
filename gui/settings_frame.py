@@ -105,7 +105,7 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         return ctk.CTkButton(
             parent, text=text, image=icon, command=command, compound="left",
             fg_color=T.RAISED, hover_color=T.HOVER, text_color=T.TEXT,
-            text_color_disabled=T.DIM,   # make a greyed-out button look it
+            text_color_disabled=T.DISABLED,   # same grey as the disabled Start / Pause / Stop
             border_width=1, border_color=T.BORDER, corner_radius=T.R_CTRL,
             height=32, font=T.font(12), **kw)
 

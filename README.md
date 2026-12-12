@@ -39,6 +39,7 @@ Choose **Image** or **Color** at the top.
 - **Add image** loads one or more PNG/JPG/BMP/WEBP files. **Snip screen** (`F10`) lets you drag a box on screen; the snip is saved in `data/` and added to the list.
 - Each image in the list has a **delay before click** field (seconds, `0`–`10`, in 0.05 s steps). Type a value and press Enter (or click elsewhere). When the image is found, PixelClick waits that long, **looks again**, and clicks where the target is *now*. If it has disappeared, nothing is clicked. `0` clicks immediately.
 - The **×** on a row removes that image.
+- If an image file can't be read (moved, deleted, or not an image), its row turns orange with **can't read**, and the status bar says it is being skipped. Put the file back or remove the row. A saved image that is missing at launch stays in the list, marked the same way.
 - With two or more images, choose:
   - **In sequence** — click image 1, then 2, then 3, then start over. It only moves on after a successful click.
   - **First match** — click whichever image is found first.

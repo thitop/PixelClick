@@ -453,7 +453,10 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         for commit in list(self._row_commits):
             commit()
 
-    def set_template_list(self, templates: list[dict]):
+    def set_template_list(self, templates: list[dict], unreadable=()):
+        """Rebuild the image rows. Rows whose index is in `unreadable` are
+        shown in the warning colour with "can't read": they are skipped."""
+        unreadable = set(unreadable)
         self._row_commits = []
         for w in self._tmpl_list.winfo_children():
             w.destroy()
@@ -470,15 +473,21 @@ class SettingsFrame(ctk.CTkScrollableFrame):
             return
 
         for i, tmpl in enumerate(templates):
+            bad = i in unreadable
             name = Path(tmpl["path"]).name
-            if len(name) > 16:
-                name = name[:15] + "…"
+            limit = 9 if bad else 16          # leave room for "can't read"
+            if len(name) > limit:
+                name = name[:limit - 1] + "…"
             row = ctk.CTkFrame(self._tmpl_list, fg_color="transparent", height=30)
             row.pack(fill="x", padx=(10, 4), pady=(4 if i == 0 else 0, 4 if i == len(templates) - 1 else 0))
             ctk.CTkLabel(row, text=f"{i + 1}", width=16, font=T.font(11),
-                         text_color=T.DIM).pack(side="left")
-            ctk.CTkLabel(row, text=name, font=T.font(12), text_color=T.TEXT,
+                         text_color=T.WARN if bad else T.DIM).pack(side="left")
+            ctk.CTkLabel(row, text=name, font=T.font(12),
+                         text_color=T.WARN if bad else T.TEXT,
                          anchor="w").pack(side="left", padx=(4, 0))
+            if bad:
+                ctk.CTkLabel(row, text="can't read", font=T.font(11),
+                             text_color=T.WARN).pack(side="left", padx=(6, 0))
             ctk.CTkButton(
                 row, text="", image=self._icons["x"], width=26, height=26,
                 fg_color="transparent", hover_color=T.HOVER, corner_radius=T.R_CTRL,

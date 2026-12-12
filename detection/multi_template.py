@@ -25,15 +25,23 @@ class MultiTemplateDetector(BaseDetector):
         # Each detector keeps a reference to its source dict so pre_delay_ms edits
         # made later (from the UI) are picked up without rebuilding.
         self._detectors: list[tuple[TemplateMatchDetector, dict]] = []
-        
-        for tmpl in templates:
+        # Positions (in `templates`) of images that could not be read. They are
+        # left out of the search, so the UI must say so: otherwise "In sequence"
+        # silently skips them and the click order no longer matches the list.
+        self.failed_indices: list[int] = []
+
+        for i, tmpl in enumerate(templates):
             path = tmpl.get("path")
-            if not path: continue
-            
+            if not path:
+                self.failed_indices.append(i)
+                continue
+
             detector = TemplateMatchDetector(path, threshold)
             if detector.is_ready():
                 self._detectors.append((detector, tmpl))
-        
+            else:
+                self.failed_indices.append(i)
+
         log.info(f"Initialized MultiTemplateDetector with {len(self._detectors)} templates (Mode: {mode})")
         self._current_index = 0
 

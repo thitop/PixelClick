@@ -84,6 +84,7 @@ class MainWindow(ctk.CTk):
         self._status_box = LatestOnly()
         self._compact = False  # True while the mini HUD replaces the window
         self._resume_after_pick = False  # snip paused a running scan
+        self._unreadable: list[int] = []  # image rows that could not be read
 
         self._capture = ScreenCapture()
         self._click_ctrl = ClickController(
@@ -382,7 +383,7 @@ class MainWindow(ctk.CTk):
         self._start_btn.configure(state="disabled", fg_color=T.RAISED)
         self._stop_btn.configure(state="normal", text_color=T.ERR)
         self._pause_btn.configure(state="normal")
-        self._set_status("Running", T.OK)
+        self._set_running_status()
 
     def _stop(self):
         if not self._running:
@@ -402,6 +403,7 @@ class MainWindow(ctk.CTk):
         for k in ("Target", "Confidence", "Scans/s"):
             self._stats[k].set("—")
         self._mini_hud.update_status(False, self._click_ctrl.click_count)
+        self._show_unreadable_status()
         self._refresh_start_state()
 
     def _pause_text(self, word: str) -> str:
@@ -418,7 +420,7 @@ class MainWindow(ctk.CTk):
             self._pause_btn.configure(text=self._pause_text("Resume"), image=self._icons["play"])
         else:
             self._worker.resume()
-            self._set_status("Running", T.OK)
+            self._set_running_status()
             self._pause_btn.configure(text=self._pause_text("Pause"), image=self._icons["pause"])
         self._mini_hud.update_status(True, self._click_ctrl.click_count, self._paused)
 
@@ -478,6 +480,7 @@ class MainWindow(ctk.CTk):
                 self._show_error("No images", "Add or snip at least one image first.")
                 return False
             detector = self._make_template_detector()
+            self._mark_unreadable(detector.failed_indices)
             if not detector.is_ready():
                 self._show_error("Images could not be loaded",
                                  "None of the images could be read. Check that the files still exist.")
@@ -502,19 +505,61 @@ class MainWindow(ctk.CTk):
     # ── Templates ──────────────────────────────────────────────────────
 
     def _on_templates_changed(self):
-        self._settings_frame.set_template_list(self._templates)
+        detector = self._make_template_detector()
+        self._unreadable = list(detector.failed_indices)
+        self._settings_frame.set_template_list(self._templates, self._unreadable)
+        self._show_unreadable_status()
         if self._running and self._settings_frame.get_mode() == "Template Matching":
             # Keep the running scan in step with the list on screen.
             if not self._templates:
                 self._stop()
                 self._set_status("Stopped: no images left", T.WARN)
                 return
-            detector = self._make_template_detector()
             if detector.is_ready():
                 self._worker.set_detector(detector)
             else:
                 log.warning("Updated image list could not be loaded; keeping the previous one.")
         self._refresh_start_state()
+
+    # ── Unreadable images ──────────────────────────────────────────────
+
+    def _mark_unreadable(self, failed: list[int]):
+        """Show which rows could not be read. Rebuilds the list only when that
+        set changed, so a delay being typed into a row is not thrown away."""
+        if list(failed) != self._unreadable:
+            self._settings_frame.commit_pending()
+            self._unreadable = list(failed)
+            self._settings_frame.set_template_list(self._templates, self._unreadable)
+        self._show_unreadable_status()
+
+    def _unreadable_note(self) -> str:
+        if self._settings_frame.get_mode() != "Template Matching":
+            return ""  # Color mode does not use the images
+        n = [str(i + 1) for i in self._unreadable]
+        if not n:
+            return ""
+        if len(n) == 1:
+            return f"skipping image {n[0]} (can't read it)"
+        return f"skipping images {', '.join(n)} (can't read them)"
+
+    def _set_running_status(self):
+        note = self._unreadable_note()
+        if note:
+            self._set_status(f"Running, {note}", T.WARN)
+        else:
+            self._set_status("Running", T.OK)
+
+    def _show_unreadable_status(self):
+        """Keep the header status in step with the unreadable rows."""
+        if self._running:
+            if not self._paused:
+                self._set_running_status()
+            return
+        note = self._unreadable_note()
+        if note:
+            self._set_status(note[0].upper() + note[1:], T.WARN)
+        elif self._status_text.cget("text").startswith("Skipping"):
+            self._set_status("Stopped", T.MUTED)
 
     def _add_template(self, path: Path):
         self._templates.append({"path": path, "pre_delay_ms": 0})
@@ -627,6 +672,7 @@ class MainWindow(ctk.CTk):
             if not self._build_detector():
                 self._stop()
                 return
+        self._show_unreadable_status()  # Color mode does not use the images
         self._refresh_start_state()
 
     def _on_target_mode_change(self, order: str):
@@ -676,12 +722,13 @@ class MainWindow(ctk.CTk):
             if not t.get("path"):
                 continue
             tmpl = normalize_template(t)
-            if tmpl["path"].is_file():
-                self._templates.append(tmpl)
-            else:
-                log.warning(f"Saved template missing, skipped: {tmpl['path']}")
+            if not tmpl["path"].is_file():
+                # Keep it (marked "can't read") rather than dropping it quietly:
+                # the user sees it, and closing the app does not erase it.
+                log.warning(f"Saved template missing: {tmpl['path']}")
+            self._templates.append(tmpl)
         if self._templates:
-            sf.set_template_list(self._templates)
+            self._on_templates_changed()
 
     def _save_config_state(self):
         self._config["confidence"]  = self._settings_frame.get_confidence()

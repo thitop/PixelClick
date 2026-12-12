@@ -49,7 +49,7 @@ Choose **Image** or **Color** at the top.
 - The **×** on a row removes that image.
 - If an image file can't be read (moved, deleted, or not an image), its row turns orange with **can't read**, and the status bar says it is being skipped. Put the file back or remove the row. A saved image that is missing at launch stays in the list, marked the same way.
 - With two or more images, choose:
-  - **In sequence** — click image 1, then 2, then 3, then start over. It only moves on after a successful click.
+  - **In sequence** — click image 1, then 2, then 3, then start over. It only moves on after a successful click. Adding or removing images while running carries on from the same image rather than going back to image 1.
   - **First match** — click whichever image is found first.
 
 **Color**

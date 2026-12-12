@@ -98,7 +98,7 @@ They work even when PixelClick is not the active window.
 | `F9` | Select the area to scan |
 | `F10` | Snip a target image from the screen |
 
-To change them, edit `hotkeys` in `config/settings.json` (keys: `start`, `stop`, `pause`, `select_region`, `snip_template`), using names like `"f2"` or `"ctrl+shift+s"`. The Start, Pause and Stop buttons and the compact bar show the keys you set (the Select area / Snip screen buttons always read F9 / F10). If a key name is invalid, the status bar says which one; the others keep working.
+To change them, edit `hotkeys` in `config/settings.json` (keys: `start`, `stop`, `pause`, `select_region`, `snip_template`), using names like `"f2"` or `"ctrl+shift+s"`. The buttons and the compact bar show the keys you set. A long combination such as `ctrl+shift+s` is left off the narrow Select area / Snip screen buttons, but still works. If a key name is invalid, the status bar says which one; the others keep working.
 
 ## Safety
 

@@ -48,3 +48,9 @@ def font(size: int = 12, bold: bool = False) -> ctk.CTkFont:
 
 def mono(size: int = 11) -> ctk.CTkFont:
     return ctk.CTkFont("Consolas", size)
+
+
+def key_label(key: str) -> str:
+    """Hotkey name from settings.json -> how buttons show it.
+    "f10" -> "F10", "ctrl+shift+s" -> "Ctrl+Shift+S"."""
+    return "+".join(part.strip().capitalize() for part in str(key).split("+"))

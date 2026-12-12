@@ -37,6 +37,9 @@ class SettingsFrame(ctk.CTkScrollableFrame):
     ORDER_LABELS  = {"In sequence": "Sequential", "First match": "First Found"}
     INTERVALS     = ["10 ms", "20 ms", "50 ms", "100 ms", "200 ms"]
     CLICK_MODES   = ["sendinput", "normal"]
+    # Widest label (text + hotkey, in px of the button font) that still fits a
+    # half-width button beside its icon. "Snip screen  Ctrl+R" is 100 px.
+    MAX_LABEL_PX = 100
     CLICK_DESC = {
         "sendinput": "Fastest. The target window must be in focus.",
         "normal":    "Slower, uses PyAutoGUI. The target window must be in focus.",
@@ -55,8 +58,9 @@ class SettingsFrame(ctk.CTkScrollableFrame):
                  on_clear_templates=None, on_remove_template=None,
                  on_template_delay_change=None, on_target_mode_change=None,
                  on_select_region=None, on_clear_region=None,
-                 on_color_change=None, **kwargs):
+                 on_color_change=None, hotkeys: dict | None = None, **kwargs):
         super().__init__(master, **kwargs)
+        self._hotkeys = hotkeys or {}
         self._cbs = {
             "mode": on_mode_change, "confidence": on_confidence_change,
             "delay": on_delay_change, "interval": on_interval_change,
@@ -103,6 +107,13 @@ class SettingsFrame(ctk.CTkScrollableFrame):
             fg_color=T.RAISED, hover_color=T.HOVER, text_color=T.TEXT,
             border_width=1, border_color=T.BORDER, corner_radius=T.R_CTRL,
             height=32, font=T.font(12), **kw)
+
+    def _with_key(self, text: str, action: str, default: str) -> str:
+        """Button text plus the hotkey set for `action` in settings.json.
+        A key too wide for these half-width buttons (e.g. Ctrl+Shift+S) is
+        left off; the hotkey itself still works."""
+        full = f"{text}  {T.key_label(self._hotkeys.get(action, default))}"
+        return full if T.font(12).measure(full) <= self.MAX_LABEL_PX else text
 
     def _link(self, parent, text, command) -> ctk.CTkButton:
         return ctk.CTkButton(
@@ -190,7 +201,7 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         row.grid_columnconfigure((0, 1), weight=1, uniform="a")
         self._button(row, "Add image", lambda: self._cb("load"),
                      self._icons["folder"]).grid(row=0, column=0, padx=(0, 4), sticky="ew")
-        self._button(row, "Snip screen  F10", lambda: self._cb("snip"),
+        self._button(row, self._with_key("Snip screen", "snip_template", "f10"), lambda: self._cb("snip"),
                      self._icons["scissors"]).grid(row=0, column=1, padx=(4, 0), sticky="ew")
 
         self._order_row = ctk.CTkFrame(self._image_box, fg_color="transparent")
@@ -265,7 +276,7 @@ class SettingsFrame(ctk.CTkScrollableFrame):
         row = ctk.CTkFrame(body, fg_color="transparent")
         row.pack(fill="x")
         row.grid_columnconfigure((0, 1), weight=1, uniform="b")
-        self._button(row, "Select area  F9", lambda: self._cb("select_region"),
+        self._button(row, self._with_key("Select area", "select_region", "f9"), lambda: self._cb("select_region"),
                      self._icons["maximize"]).grid(row=0, column=0, padx=(0, 4), sticky="ew")
         self._button(row, "Reset", lambda: self._cb("clear_region")
                      ).grid(row=0, column=1, padx=(4, 0), sticky="ew")

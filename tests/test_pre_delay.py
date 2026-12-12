@@ -305,3 +305,33 @@ def test_commit_pending_applies_uncommitted_typed_delay():
         assert changes == [(0, 2.0)]
     finally:
         root.destroy()
+
+
+def test_detector_swapped_during_wait_does_not_click():
+    """The image list changed mid-wait (Tk thread called set_detector). Index 0
+    of the new detector is a different image, so clicking it now would skip
+    that image's own wait. The wait must count as interrupted instead."""
+    new = FakeDetector([_found(30, 30, delay_ms=0, index=0)])
+
+    def on_update(status):
+        if status["waiting"] and w._detector is not new:
+            w.set_detector(new)            # what _on_templates_changed does
+
+    w, cap, click, old = _worker([_found(10, 10, delay_ms=150, index=0)], on_update=on_update)
+    w._step()
+    assert click.clicks == []              # nothing clicked for the swapped wait
+    assert old.advanced == 0 and new.advanced == 0
+
+    w._step()                              # next step runs the new list normally
+    assert click.clicks == [(30, 30)] and new.advanced == 1
+
+
+def test_detector_swap_ends_the_wait_early():
+    """A swap must not leave the worker sleeping out the rest of a long wait."""
+    w, cap, click, old = _worker([_found(10, 10, delay_ms=5000, index=0)])
+    new = FakeDetector([DetectionResult(found=False)])
+    threading.Timer(0.1, lambda: w.set_detector(new)).start()
+    t0 = time.monotonic()
+    w._step()
+    assert time.monotonic() - t0 < 1.0     # not the full 5 s
+    assert click.clicks == []

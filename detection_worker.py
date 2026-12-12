@@ -177,8 +177,12 @@ class DetectionWorker:
         if self._click.failsafe_tripped():
             self._push_update(DetectionResult(found=False))  # carries failsafe=True
             return
+        # The Tk thread may swap the detector at any time (image list edited,
+        # order changed). Use one detector for the whole step, so a wait, its
+        # re-check and advance() all refer to the same list of images.
+        detector = self._detector
         frame = self._capture_frame()
-        result = self._detect(frame)
+        result = self._detect(frame, detector)
         self._last_frame = self._annotate(frame.copy(), result)
 
         if result.found and self._auto_click and self._click.ready():
@@ -193,15 +197,20 @@ class DetectionWorker:
                     self._last_frame = self._annotate(now_frame.copy(), first)
                     self._push_update(first, waiting=True)
 
-                if not self._wait_interruptible(delay_s, on_tick=tick):
-                    # Stop / Pause / FailSafe during the wait: no click. Clear the
-                    # "waiting" flag so the UI does not claim a click is coming.
+                if (not self._wait_interruptible(
+                        delay_s, on_tick=tick,
+                        keep_going=lambda: self._detector is detector)
+                        or self._detector is not detector):
+                    # Stop / Pause / FailSafe during the wait, or the image list
+                    # changed (index 0 may now be a different image whose own wait
+                    # has not happened): no click. Clear the "waiting" flag so the
+                    # UI does not claim a click is coming; the next step starts over.
                     self._push_update(first)
                     return
                 # The screen may have changed while we waited: look again and
                 # click where the target is now (or not at all if it is gone).
                 frame = self._capture_frame()
-                result = self._detect(frame)
+                result = self._detect(frame, detector)
                 self._last_frame = self._annotate(frame.copy(), result)
                 if result.found and result.template_index != waited_for:
                     # A different image matched (First Found mode). Its own wait
@@ -214,18 +223,22 @@ class DetectionWorker:
                 rx = self._region["x"] if self._region else 0
                 ry = self._region["y"] if self._region else 0
                 clicked = self._click.move_and_click(result.x + rx, result.y + ry)
-                if clicked and self._detector:
-                    self._detector.advance()
+                if clicked and detector:
+                    detector.advance()
 
         self._push_update(result)
 
-    def _wait_interruptible(self, seconds: float, on_tick=None, tick_every: float = 0.25) -> bool:
+    def _wait_interruptible(self, seconds: float, on_tick=None, tick_every: float = 0.25,
+                            keep_going=None) -> bool:
         """Sleep in 20 ms steps, calling on_tick every `tick_every` s.
-        False if stopped, paused or FailSafe-tripped before it elapsed."""
+        False if stopped, paused, FailSafe-tripped, or keep_going() turned
+        False before it elapsed."""
         deadline = time.monotonic() + seconds
         next_tick = time.monotonic() + tick_every
         while time.monotonic() < deadline:
             if not self._running or self._paused:
+                return False
+            if keep_going and not keep_going():
                 return False
             if self._click.failsafe_tripped():
                 return False
@@ -241,9 +254,10 @@ class DetectionWorker:
             return self._capture.capture_region(r["x"], r["y"], r["width"], r["height"])
         return self._capture.capture_screen()
 
-    def _detect(self, frame: np.ndarray) -> DetectionResult:
-        if self._detector and self._detector.is_ready():
-            return self._detector.find_target(frame)
+    def _detect(self, frame: np.ndarray, detector: BaseDetector | None = None) -> DetectionResult:
+        detector = detector if detector is not None else self._detector
+        if detector and detector.is_ready():
+            return detector.find_target(frame)
         return DetectionResult(found=False)
 
     def _annotate(self, frame: np.ndarray, result: DetectionResult) -> np.ndarray:

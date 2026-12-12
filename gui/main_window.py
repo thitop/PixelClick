@@ -125,7 +125,8 @@ class MainWindow(ctk.CTk):
             "play": load_svg_icon("assets/icons/play.svg", (16, 16)),
             "square": load_svg_icon("assets/icons/square.svg", (16, 16)),
             "pause": load_svg_icon("assets/icons/pause.svg", (16, 16)),
-            "maximize": load_svg_icon("assets/icons/maximize.svg", (14, 14)),
+            "maximize": load_svg_icon("assets/icons/maximize.svg", (14, 14)),   # HUD: back to full window
+            "minimize": load_svg_icon("assets/icons/minimize.svg", (14, 14)),   # header: Compact view
         }
 
     # ── Window ─────────────────────────────────────────────────────────
@@ -197,7 +198,7 @@ class MainWindow(ctk.CTk):
                      text_color=T.TEXT).pack(side="left")
 
         ctk.CTkButton(
-            hdr, text="Compact view", image=self._icons["maximize"], compound="left",
+            hdr, text="Compact view", image=self._icons["minimize"], compound="left",
             width=0, height=30, fg_color=T.RAISED, hover_color=T.HOVER,
             text_color=T.TEXT, corner_radius=T.R_CTRL, font=T.font(12),
             command=self._enter_mini_hud,

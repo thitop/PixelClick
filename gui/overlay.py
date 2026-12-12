@@ -60,6 +60,12 @@ class OverlayWindow(ctk.CTkToplevel):
             user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
 
     def show(self):
+        # Monitors may have been plugged in or rearranged since the app
+        # started; the capture follows the current layout, so must the box.
+        desktop = virtual_screen((self.winfo_screenwidth(), self.winfo_screenheight()))
+        if desktop != self._desktop:
+            self._desktop = desktop
+            self.geometry(tk_geometry(desktop))
         self.deiconify()
         self.attributes("-topmost", True)
         self._is_showing = True

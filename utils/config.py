@@ -5,6 +5,7 @@ Loads and saves settings from/to config/settings.json
 
 import copy
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -88,7 +89,9 @@ _COLOR_MAX = {"hue_min": 180, "hue_max": 180, "sat_min": 255,
 
 
 def _is_num(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    # Finite only: Python's json reads Infinity / NaN, and int() of those
+    # raises, which would stop the app from opening.
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _clamped(v, lo, hi, default):

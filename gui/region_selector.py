@@ -57,6 +57,9 @@ class RegionSelector(tk.Toplevel):
         self._canvas.bind("<B1-Motion>", self._on_drag)
         self._canvas.bind("<ButtonRelease-1>", self._on_release)
         self.bind("<Escape>", self._on_escape)
+        # Closed some other way (Alt+F4): treat it like Esc, so the caller
+        # brings its window back and lets F9 / F10 open a selector again.
+        self.protocol("WM_DELETE_WINDOW", lambda: self._on_escape(None))
 
     def _setup_window(self):
         self.overrideredirect(True)

@@ -81,6 +81,7 @@ class MainWindow(ctk.CTk):
         self._templates: list[dict] = []
         self._region: tuple[int, int, int, int] | None = None
         self._started_at: float = 0.0
+        self._picking = False  # a Select area / Snip selector is open (or opening)
         self._status_box = LatestOnly()
         self._compact = False  # True while the mini HUD replaces the window
         self._resume_after_pick = False  # snip paused a running scan
@@ -552,12 +553,14 @@ class MainWindow(ctk.CTk):
     def _select_region(self):
         if self._running:
             return  # region is applied on START; avoid changing it mid-run
+        if self._picking:
+            return  # one selector at a time (F9 / F10 pressed again)
+        self._picking = True
         self._hide_for_screen_pick()
-        self.after(200, lambda: RegionSelector(
-            self, on_select=self._on_region_selected,
-            on_cancel=self._on_snip_cancel))
+        self.after(200, lambda: self._open_picker(self._on_region_selected))
 
     def _on_region_selected(self, x, y, w, h):
+        self._picking = False
         self.after(0, self._restore_after_screen_pick)
         self._region = (x, y, w, h)
         self._settings_frame.set_region_label(f"{w} × {h} at ({x}, {y})")
@@ -572,6 +575,9 @@ class MainWindow(ctk.CTk):
     def _snip_template(self):
         # Snipping while running: pause clicking so the worker does not move
         # the mouse while the user drags; resume afterwards (only if we paused).
+        if self._picking:
+            return  # one selector at a time (F9 / F10 pressed again)
+        self._picking = True
         if self._running and not self._paused:
             self._pause_toggle()
             self._resume_after_pick = True
@@ -579,10 +585,19 @@ class MainWindow(ctk.CTk):
         self.after(200, self._open_snip_selector)
 
     def _open_snip_selector(self):
-        RegionSelector(self, on_select=self._on_snip_selected,
-                       on_cancel=self._on_snip_cancel)
+        self._open_picker(self._on_snip_selected)
+
+    def _open_picker(self, on_select):
+        """Open the drag-to-select overlay. If it cannot be created, treat it
+        as a cancel so the window comes back and F9 / F10 keep working."""
+        try:
+            RegionSelector(self, on_select=on_select, on_cancel=self._on_snip_cancel)
+        except Exception as e:
+            log.error(f"Could not open the selector: {e}")
+            self._on_snip_cancel()
 
     def _on_snip_selected(self, x, y, w, h):
+        self._picking = False
         self.after(0, self._restore_after_screen_pick)
         try:
             frame = self._capture.capture_region(x, y, w, h)
@@ -606,6 +621,7 @@ class MainWindow(ctk.CTk):
             self._show_error("Snip failed", f"Could not save the snipped image:\n{e}")
 
     def _on_snip_cancel(self):
+        self._picking = False
         self.after(0, self._restore_after_screen_pick)
 
     # ── Status ─────────────────────────────────────────────────────────

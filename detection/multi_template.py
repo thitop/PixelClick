@@ -57,7 +57,7 @@ class MultiTemplateDetector(BaseDetector):
 
     def find_target(self, image: np.ndarray) -> DetectionResult:
         if not self._detectors:
-            return DetectionResult(found=False, error="No templates loaded")
+            return DetectionResult(found=False, error="No images loaded")
 
         if self._mode == "Sequential":
             detector, entry = self._detectors[self._current_index]
@@ -68,10 +68,14 @@ class MultiTemplateDetector(BaseDetector):
             return res
 
         else:  # First Found
+            error = ""
             for index, (detector, entry) in enumerate(self._detectors):
                 res = detector.find_target(image)
                 if res.found:
                     res.pre_click_delay_ms = int(entry.get("pre_delay_ms", 0))
                     res.template_index = index
                     return res
-            return DetectionResult(found=False)
+                error = error or res.error
+            # Nothing matched: pass on a configuration problem (e.g. an image
+            # bigger than the scan area) so the UI can say why.
+            return DetectionResult(found=False, error=error)

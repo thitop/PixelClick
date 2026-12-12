@@ -224,7 +224,7 @@ class MainWindow(ctk.CTk):
             bar, text=f"Start    {key('start', 'f6')}", image=self._icons["play"],
             compound="left", height=44, corner_radius=T.R_CTRL,
             fg_color=T.ACCENT, hover_color=T.ACCENT_HOVER, text_color=T.ON_ACCENT,
-            text_color_disabled=T.DIM, font=T.font(14, True), command=self._start)
+            text_color_disabled=T.DISABLED, font=T.font(14, True), command=self._start)
         self._start_btn.pack(fill="x", padx=T.PAD, pady=(T.PAD, 0))
 
         row = ctk.CTkFrame(bar, fg_color="transparent")
@@ -235,7 +235,7 @@ class MainWindow(ctk.CTk):
             row, text=f"Pause    {key('pause', 'f8')}", image=self._icons["pause"],
             compound="left", height=36, corner_radius=T.R_CTRL,
             fg_color=T.RAISED, hover_color=T.HOVER, text_color=T.TEXT,
-            text_color_disabled=T.DIM, font=T.font(12),
+            text_color_disabled=T.DISABLED, font=T.font(12),
             command=self._pause_toggle, state="disabled")
         self._pause_btn.grid(row=0, column=0, padx=(0, 4), sticky="ew")
 
@@ -243,13 +243,14 @@ class MainWindow(ctk.CTk):
             row, text=f"Stop    {key('stop', 'f7')}", image=self._icons["square"],
             compound="left", height=36, corner_radius=T.R_CTRL,
             fg_color=T.RAISED, hover_color=T.HOVER, text_color=T.TEXT,
-            text_color_disabled=T.DIM, font=T.font(12),
+            text_color_disabled=T.DISABLED, font=T.font(12),
             command=self._stop, state="disabled")
         self._stop_btn.grid(row=0, column=1, padx=(4, 0), sticky="ew")
 
         ctk.CTkLabel(
             bar, text="Emergency stop: move the mouse to the top-left corner.",
-            font=T.font(10), text_color=T.DIM, anchor="w",
+            font=T.font(11), text_color=T.MUTED, anchor="w",
+            wraplength=self.LEFT_W - 2 * T.PAD, justify="left",
         ).pack(fill="x", padx=T.PAD, pady=(8, 12))
 
     def _build_stats(self, parent):
@@ -348,7 +349,8 @@ class MainWindow(ctk.CTk):
 
         self._preview.update_frame(
             self._worker.last_frame, found,
-            status.get("x", 0), status.get("y", 0), conf)
+            status.get("x", 0), status.get("y", 0), conf,
+            error=status.get("error", ""))
 
         if self._settings_frame.get_overlay_enabled():
             if not self._overlay._is_showing:

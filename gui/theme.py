@@ -19,11 +19,12 @@ HOVER    = "#242B36"
 BORDER   = "#2A323E"
 TEXT     = "#E6E9EE"
 MUTED    = "#9AA4B2"
-DIM      = "#667082"
+DIM      = "#808A9B"   # hints / captions: 5.0:1 on SURFACE, 4.6:1 on RAISED (WCAG AA)
+DISABLED = "#667082"   # disabled text and decoration only (exempt from contrast rules)
 
-# The only accent
-ACCENT       = "#2E86FF"
-ACCENT_HOVER = "#1F6FE0"
+# The only accent. White on it is 4.8:1 (AA for normal text).
+ACCENT       = "#1F6FE0"
+ACCENT_HOVER = "#1A5FC2"
 ON_ACCENT    = "#FFFFFF"
 
 # Semantic status (text / dots only)

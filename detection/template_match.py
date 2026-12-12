@@ -74,7 +74,7 @@ class TemplateMatchDetector(BaseDetector):
                     "Select a larger region or use full screen."
                 )
                 self._last_warn_time = now
-            return DetectionResult(found=False, error="Template larger than region")
+            return DetectionResult(found=False, error="Image is bigger than the scan area")
 
         if float(self._template_gray.std()) < 1e-3:
             # Flat (single-colour) template: correlation is undefined and OpenCV

@@ -53,7 +53,7 @@ class MiniHUD(ctk.CTkToplevel):
                          highlightthickness=0, cursor="fleur")
         for cx in (4, 10):
             for cy in (5, 12, 19):
-                grip.create_oval(cx - 1, cy - 1, cx + 1, cy + 1, fill=T.DIM, outline="")
+                grip.create_oval(cx - 1, cy - 1, cx + 1, cy + 1, fill=T.DISABLED, outline="")
         grip.grid(row=0, column=0, padx=(10, 4))
 
         text = ctk.CTkFrame(bar, fg_color="transparent")

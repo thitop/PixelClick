@@ -80,6 +80,8 @@ class MainWindow(ctk.CTk):
         self._config = sanitize_config(config)  # bad hand-edited values -> defaults
         self._running = False
         self._paused = False
+        self._paused_total = 0.0     # seconds spent paused in this run (not in Elapsed)
+        self._paused_since = 0.0     # monotonic time the current pause began
         self._templates: list[dict] = []
         self._region: tuple[int, int, int, int] | None = None
         self._started_at: float = 0.0
@@ -335,6 +337,12 @@ class MainWindow(ctk.CTk):
             self._mini_hud.set_note("Emergency stop", T.ERR)   # main window may be hidden
             return
 
+        if self._paused:
+            # A status the worker posted just before it paused: keep its click
+            # count, but don't let it put "Found" back over "Paused".
+            self._stats["Clicks"].set(str(status.get("clicks", 0)))
+            return
+
         found = status.get("found", False)
         conf = status.get("confidence", 0.0)
 
@@ -381,6 +389,7 @@ class MainWindow(ctk.CTk):
         if not self._build_detector():
             return
         self._status_box.take()  # drop any status left over from the last run
+        self._paused_total = 0.0
         if not self._worker.start():
             self._set_status("Still stopping, try again", T.WARN)
             return
@@ -427,16 +436,32 @@ class MainWindow(ctk.CTk):
         self._paused = not self._paused
         if self._paused:
             self._worker.pause()
+            self._paused_since = time.monotonic()
+            self._show_paused_stats()
             self._set_status("Paused", T.WARN)
             self._pause_btn.configure(text=self._pause_text("Resume"), image=self._icons["play"])
         else:
+            self._paused_total += time.monotonic() - self._paused_since
             self._worker.resume()
             self._set_running_status()
             self._pause_btn.configure(text=self._pause_text("Pause"), image=self._icons["pause"])
         self._mini_hud.update_status(True, self._click_ctrl.click_count, self._paused)
 
+    def _show_paused_stats(self):
+        """The worker sends nothing while paused, so set the stats here
+        instead of leaving the last scan's "Found" and scan rate on screen."""
+        self._stats["Target"].set("Paused", T.WARN)
+        self._stats["Confidence"].set("—")
+        self._stats["Scans/s"].set("0")
+        self._stats["Elapsed"].set(self._elapsed_text())
+        if self._overlay._is_showing:
+            self._overlay.hide()         # the box marks where the target *was*
+
     def _elapsed_text(self) -> str:
-        secs = int(time.monotonic() - self._started_at)
+        """Running time of this run, not counting time spent paused."""
+        now = time.monotonic()
+        paused = self._paused_total + (now - self._paused_since if self._paused else 0.0)
+        secs = max(0, int(now - self._started_at - paused))
         h, rem = divmod(secs, 3600)
         m, s = divmod(rem, 60)
         return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"

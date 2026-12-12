@@ -79,7 +79,7 @@ The stats under the preview:
 |---|---|
 | **Target** | `Searching` · `Found` · `Waiting` (inside a delay before click) · `Paused` · `Error` (e.g. image larger than the scan area) |
 | **Confidence** | How closely the best match fits |
-| **Clicks** · **Elapsed** · **Scans/s** | Clicks this run, run time, scan rate |
+| **Clicks** · **Elapsed** · **Scans/s** | Clicks this run, run time (not counting pauses), scan rate |
 
 ### Compact view
 

@@ -72,6 +72,8 @@ class MainWindow(ctk.CTk):
     APP_TITLE = "PixelClick"
     APP_W, APP_H = 1000, 760
     LEFT_W = 340
+    # settings.json "detection_mode" value -> SettingsFrame mode name
+    MODE_BY_KEY = {"template": "Template Matching", "color": "Color Detection"}
 
     def __init__(self, config: dict):
         super().__init__()
@@ -666,6 +668,15 @@ class MainWindow(ctk.CTk):
         sf.set_color_range(self._config.get("color_detection", {}))
         sf.set_overlay_enabled(self._config.get("overlay", True))
 
+        # Panel choices: Image/Color, image order, scan interval, click method.
+        mode_key = self._config.get("detection_mode", "template")
+        sf.set_mode(self.MODE_BY_KEY.get(mode_key, "Template Matching"))
+        sf.set_target_mode(self._config.get("target_order", "Sequential"))
+        sf.set_interval_ms(self._config.get("detection_interval_ms", 50))
+        sf.set_click_mode(self._config.get("click_mode", "sendinput"))
+        self._worker.set_interval_ms(sf.get_interval_ms())
+        self._click_ctrl.click_mode = sf.get_click_mode()
+
         region = self._config.get("region")
         if isinstance(region, (list, tuple)) and len(region) == 4:
             self._region = tuple(int(v) for v in region)
@@ -687,7 +698,12 @@ class MainWindow(ctk.CTk):
         self._config["confidence"]  = self._settings_frame.get_confidence()
         self._config["click_delay"] = self._settings_frame.get_delay()
         self._config["overlay"]     = self._settings_frame.get_overlay_enabled()
-        self._config["region"]      = list(self._region) if self._region else None
+        self._config["detection_mode"] = next(
+            k for k, v in self.MODE_BY_KEY.items() if v == self._settings_frame.get_mode())
+        self._config["target_order"]   = self._settings_frame.get_target_mode()
+        self._config["detection_interval_ms"] = self._settings_frame.get_interval_ms()
+        self._config["click_mode"]     = self._settings_frame.get_click_mode()
+        self._config["region"]    = list(self._region) if self._region else None
         self._config["templates"]   = [
             {"path": str(t["path"]), "pre_delay_ms": t["pre_delay_ms"]} for t in self._templates
         ]

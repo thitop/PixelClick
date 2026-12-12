@@ -70,7 +70,7 @@ Choose **Image** or **Color** at the top.
 - **Start** (`F6`) is greyed out, with the reason shown above it, until there is something to look for (for example, no images added yet).
 - **Pause / Resume** (`F8`) and **Stop** (`F7`).
 - Changes apply **while running**: adding, removing or re-timing images, switching Image/Color, In sequence/First match, strictness, wait and scan speed. If you remove the last image (or switch to Image with no images), PixelClick stops by itself.
-- **Snip screen** while running pauses clicking during the drag and resumes afterwards (unless you had paused it yourself). **Select area** is only available while stopped.
+- **Snip screen** while running pauses clicking during the drag and resumes afterwards (unless you had paused it yourself). **Select area** and **Reset** are greyed out while running, because the area is fixed when you press Start; pressing `F9` then shows *Stop first to change the area*.
 
 The stats under the preview:
 
@@ -102,7 +102,7 @@ To change them, edit `hotkeys` in `config/settings.json` (keys: `start`, `stop`,
 
 ## Safety
 
-- **Emergency stop: move the mouse to the top-left corner of the screen.** It is checked on every scan, including during a delay before click, and stops the run (status: *FailSafe triggered*). Only the top-left corner counts, so the Start button and Show desktop corners do not stop it by accident.
+- **Emergency stop: move the mouse to the top-left corner of the screen.** It is checked on every scan, including during a delay before click, and stops the run (status: *Emergency stop: mouse in the top-left corner*; the compact bar shows *Emergency stop*). Only the top-left corner counts, so the Start button and Show desktop corners do not stop it by accident.
 - **Wait between clicks** limits click speed. There is also a hard cap of 10 clicks per second (`max_clicks_per_second` in the settings file).
 - **Re-check after a delay**: a delayed click never lands where the target *used to be*.
 - **Match strictness**: no click unless the match is good enough.

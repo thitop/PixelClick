@@ -305,3 +305,34 @@ def test_commit_pending_applies_uncommitted_typed_delay():
         assert changes == [(0, 2.0)]
     finally:
         root.destroy()
+
+
+def test_delay_column_has_a_heading_only_when_there_are_images():
+    import tkinter as tk
+    import customtkinter as ctk
+    from gui.settings_frame import SettingsFrame
+    try:
+        root = ctk.CTk()
+    except tk.TclError:
+        pytest.skip("no display available")
+    root.withdraw()
+    try:
+        frame = SettingsFrame(root)
+        frame.pack()
+
+        def texts(w):
+            out = []
+            for c in w.winfo_children():
+                try:
+                    out.append(str(c.cget("text")))
+                except (tk.TclError, ValueError):
+                    pass
+                out += texts(c)
+            return out
+
+        frame.set_template_list([{"path": Path("a.png"), "pre_delay_ms": 0}])
+        assert "Wait before click" in texts(frame._tmpl_list)
+        frame.set_template_list([])                 # empty state: no heading
+        assert "Wait before click" not in texts(frame._tmpl_list)
+    finally:
+        root.destroy()

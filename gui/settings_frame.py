@@ -469,12 +469,21 @@ class SettingsFrame(ctk.CTkScrollableFrame):
             self._order_row.pack_forget()
             return
 
+        # Column headings, so the number field in each row says what it is.
+        # The right heading ends where the "s" unit ends (clear of the × column).
+        head = ctk.CTkFrame(self._tmpl_list, fg_color="transparent", height=18)
+        head.pack(fill="x", padx=(10, 4), pady=(6, 0))
+        ctk.CTkLabel(head, text="Image", height=18, font=T.font(11),
+                     text_color=T.DIM, anchor="w").pack(side="left", padx=(20, 0))
+        ctk.CTkLabel(head, text="Wait before click", height=18, font=T.font(11),
+                     text_color=T.DIM, anchor="e").pack(side="right", padx=(0, 26))
+
         for i, tmpl in enumerate(templates):
             name = Path(tmpl["path"]).name
             if len(name) > 16:
                 name = name[:15] + "…"
             row = ctk.CTkFrame(self._tmpl_list, fg_color="transparent", height=30)
-            row.pack(fill="x", padx=(10, 4), pady=(4 if i == 0 else 0, 4 if i == len(templates) - 1 else 0))
+            row.pack(fill="x", padx=(10, 4), pady=(2 if i == 0 else 0, 4 if i == len(templates) - 1 else 0))
             ctk.CTkLabel(row, text=f"{i + 1}", width=16, font=T.font(11),
                          text_color=T.DIM).pack(side="left")
             ctk.CTkLabel(row, text=name, font=T.font(12), text_color=T.TEXT,

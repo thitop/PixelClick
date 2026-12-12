@@ -13,6 +13,7 @@ from ctypes import wintypes
 import threading
 import pyautogui
 from utils.logger import get_logger
+from utils.screens import monitor_rects, top_left_corners
 
 log = get_logger("mouse")
 
@@ -21,6 +22,23 @@ pyautogui.FAILSAFE = True
 # bottom corners are where Windows' Start button / Show desktop live, so other
 # corners would stop a run by surprise.
 pyautogui.FAILSAFE_POINTS = [(0, 0)]
+FAILSAFE_REFRESH_SEC = 1.0  # re-read the monitor layout at most this often
+
+
+def refresh_failsafe_points():
+    """Emergency-stop points: the primary's (0, 0) as always, plus the top-left
+    corner(s) of the whole desktop. With a monitor left of or above the
+    primary, (0, 0) is not a corner the mouse can be thrown into, so the
+    desktop's own corner must count too. Updated in place: pyautogui's own
+    check (inside moveTo / click) reads this same list."""
+    points = [(0, 0)]
+    for p in top_left_corners(monitor_rects()):
+        if p not in points:
+            points.append(p)
+    pyautogui.FAILSAFE_POINTS[:] = points
+
+
+refresh_failsafe_points()
 pyautogui.PAUSE = 0.005  # Reduce pyautogui inter-call pause
 
 # ── ctypes structures for SendInput ────────────────────────────────────────
@@ -129,6 +147,7 @@ class ClickController:
         self._enabled: bool = True
         self.click_count: int = 0
         self.click_mode: str = click_mode
+        self._last_failsafe_refresh: float = time.monotonic()
 
     # ── Properties ─────────────────────────────────────────────────────
 
@@ -195,6 +214,10 @@ class ClickController:
         which otherwise only fires inside a pyautogui call."""
         if not pyautogui.FAILSAFE:
             return False
+        now = time.monotonic()
+        if now - self._last_failsafe_refresh >= FAILSAFE_REFRESH_SEC:
+            self._last_failsafe_refresh = now
+            refresh_failsafe_points()       # a monitor may have been plugged in
         try:
             pos = tuple(pyautogui.position())
         except Exception:

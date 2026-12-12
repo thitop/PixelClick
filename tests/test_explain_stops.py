@@ -69,3 +69,17 @@ def test_f9_while_running_in_compact_view_flashes_hud(app):
     assert hud._toggle.cget("text").startswith("Stop")            # button still updated
     _pump(app, 2.7)
     assert hud._detail.cget("text") == "3 clicks"
+
+
+def test_f9_message_restores_the_skipping_note(app):
+    """After the F9 message, the status goes back to the full running text,
+    including the unreadable-image note, not just "Running"."""
+    _run(app)
+    app._templates.append({"path": "y.png", "pre_delay_ms": 0})
+    app._unreadable = {1}
+    app._set_running_status()
+    running_text = app._status_text.cget("text")
+    assert running_text.startswith("Running, ")
+    app._select_region()
+    _pump(app, 2.7)
+    assert app._status_text.cget("text") == running_text

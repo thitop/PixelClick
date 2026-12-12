@@ -735,7 +735,7 @@ class MainWindow(ctk.CTk):
             elif self._paused:
                 self._set_status("Paused", T.WARN)
             else:
-                self._set_status("Running", T.OK)
+                self._set_running_status()   # keeps a "skipping image N" note
         self.after(ms, restore)
 
     def _set_status(self, text: str, color: str):

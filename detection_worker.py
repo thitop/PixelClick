@@ -220,8 +220,7 @@ class DetectionWorker:
                     return
 
             if result.found:
-                rx = self._region["x"] if self._region else 0
-                ry = self._region["y"] if self._region else 0
+                rx, ry = self._frame_origin()
                 clicked = self._click.move_and_click(result.x + rx, result.y + ry)
                 if clicked and detector:
                     detector.advance()
@@ -247,6 +246,15 @@ class DetectionWorker:
                 next_tick += tick_every
             time.sleep(0.02)
         return self._running and not self._paused
+
+    def _frame_origin(self) -> tuple[int, int]:
+        """Desktop (x, y) of the captured frame's top-left pixel: the selected
+        area's corner, or the desktop's corner (negative if a monitor is left
+        of / above the primary) when the whole desktop is scanned."""
+        if self._region:
+            return self._region["x"], self._region["y"]
+        origin = getattr(self._capture, "screen_origin", None)
+        return origin() if origin else (0, 0)
 
     def _capture_frame(self) -> np.ndarray:
         if self._region:
@@ -292,9 +300,9 @@ class DetectionWorker:
                 "y": result.y,
                 "width": result.width,
                 "height": result.height,
-                # Absolute screen top-left of the detected box (for overlay)
-                "box_x": result.x - result.width // 2 + (self._region["x"] if self._region else 0),
-                "box_y": result.y - result.height // 2 + (self._region["y"] if self._region else 0),
+                # Desktop top-left of the detected box (for the overlay)
+                "box_x": result.x - result.width // 2 + self._frame_origin()[0],
+                "box_y": result.y - result.height // 2 + self._frame_origin()[1],
                 "error": result.error,
                 "clicks": self._click.click_count,
                 "fps": round(self._fps, 1),
